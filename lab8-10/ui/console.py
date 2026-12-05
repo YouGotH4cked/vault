@@ -29,8 +29,12 @@ class Console:
         print("11. Assign grade")
         print("12. Remove grade")
         print("13. List grades for student")
-        print("---" *10)
-        print("14. Exit")
+        print("--------- Reports --------- " )
+        print("14. List all students and their grades for a course")
+        print("15. Top 3 most popular courses")
+        print("16. Top 20% students")
+        print("---" * 10)
+        print("17. Exit")
 
     def print_students(self, students):
         if not students:
@@ -75,7 +79,14 @@ class Console:
             elif opt == "13":
                 self.print_grades()
             elif opt == "14":
-                return
+                self.__list_students_and_grades_for_course_ui()
+            elif opt == "15":
+                self.__top_3_courses_ui()
+            elif opt == "16":
+                self.__top_20_percent_students_ui()
+            elif opt == "17":
+                print("Exiting...")
+                break
 
 # --- STUDENTS
     def __add_student_ui(self):
@@ -185,5 +196,42 @@ class Console:
                 print("No grades found.")
             for grade in grades:
                 print(grade)
+        except ValueError as e:
+            print(f"Error: {e}")
+
+# -- REPORTS
+
+    def __list_students_and_grades_for_course_ui(self):
+        try:
+            choice = input("List by alphabetical order (a) or by grade (g)?: ")
+            course_id  = int(input("Enter course ID: "))
+            report = self.__srv_grades.get_students_by_course_sorted(course_id, choice)
+            if not report:
+                print("No students found for this course.")
+
+            for student, grade in report:
+                print(f"Student: {student}, Grade: {grade}")
+        except ValueError as e:
+            print(f"Error: {e}")
+
+
+    def __top_3_courses_ui(self):
+        try:
+            top_courses = self.__srv_grades.get_top_3_courses()
+            if not top_courses:
+                print("No courses found.")
+            for course, count in top_courses:
+                print(f"{course.get_name()} (Prof. {course.get_professor()}) - students enrolled: {count}")
+        except ValueError as e:
+            print(f"Error: {e}")
+
+
+    def __top_20_percent_students_ui(self):
+        try:
+            top_students = self.__srv_grades.get_top_20_percent_students()
+            if not top_students:
+                print("No students found.")
+            for student, average in top_students:
+                print(f"{student.get_name()} - average grade: {average:.2f}")
         except ValueError as e:
             print(f"Error: {e}")
