@@ -62,9 +62,6 @@ class StudentServiceTests(unittest.TestCase):
         )
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 # Courses Tests
 class CourseServiceTests(unittest.TestCase):
     def setUp(self):
@@ -158,5 +155,58 @@ class GradesServiceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Student with ID 99 does not exist."):
             self.service.get_grades_for_student(99)
 
-if __name__ == "__main__":
-    unittest.main()
+
+# REPORTS Tests
+class ReportsServiceTests(unittest.TestCase):
+    def setUp(self):
+        self.repo_students = StudentRepository()
+        self.repo_courses = CourseRepository()
+        self.repo_grades = GradeRepository()
+
+        self.repo_students.add_student(Students(1, "Ana"))
+        self.repo_students.add_student(Students(2, "Maria"))
+        self.repo_courses.add_course(Courses(101, "FP", "Popescu"))
+        self.repo_courses.add_course(Courses(102, "ASC", "Ionescu"))
+
+        self.service = GradesService(
+            self.repo_grades,
+            self.repo_students,
+            self.repo_courses,
+            GradeValidator(),
+        )
+
+    def test_get_students_by_course_sorted(self):
+        self.service.assign_grade(1, 101, 8.0, date(2026, 11, 23))
+        self.service.assign_grade(2, 101, 9.5, date(2026, 11, 24))
+
+        # Sortare alfabetică: Ana (1), apoi Maria (2)
+        sorted_alpha = self.service.get_students_by_course_sorted(101, "a")
+        self.assertEqual(len(sorted_alpha), 2)
+        self.assertEqual(sorted_alpha[0][0].get_id(), 1)
+        self.assertEqual(sorted_alpha[0][1], 8.0)
+        self.assertEqual(sorted_alpha[1][0].get_id(), 2)
+        self.assertEqual(sorted_alpha[1][1], 9.5)
+
+        # Sortare descrescătoare după notă: Maria (9.5), apoi Ana (8.0)
+        sorted_grade = self.service.get_students_by_course_sorted(101, "g")
+        self.assertEqual(sorted_grade[0][0].get_id(), 2)
+        self.assertEqual(sorted_grade[1][0].get_id(), 1)
+
+    def test_top_3_courses(self):
+        self.service.assign_grade(1, 101, 9.5, date(2026, 11, 23))
+        self.service.assign_grade(2, 101, 8.0, date(2026, 11, 24))
+        self.service.assign_grade(1, 102, 10.0, date(2026, 11, 25))
+
+        top_courses = self.service.get_top_3_courses()
+        self.assertEqual(len(top_courses), 2)
+        self.assertEqual(top_courses[0][0].get_id(), 101)
+        self.assertEqual(top_courses[0][1], 2)
+
+    def test_top_20_percent_students(self):
+        self.service.assign_grade(1, 101, 9.5, date(2026, 11, 23))
+        self.service.assign_grade(2, 101, 8.0, date(2026, 11, 24))
+        self.service.assign_grade(1, 102, 10.0, date(2026, 11, 25))
+
+        top_students = self.service.get_top_20_percent_students()
+        self.assertEqual(len(top_students), 1)
+        self.assertEqual(top_students[0][0].get_id(), 1)
