@@ -27,3 +27,44 @@ class CourseRepository:
 
     def get_all(self) -> list:
         return list(self.__courses.values())
+
+
+class CourseFileRepository(CourseRepository):
+    def __init__(self, file_path: str):
+        super().__init__()
+        self.__file_path = file_path
+        self.__load_from_file()
+
+    def __load_from_file(self):
+        try:
+            with open(self.__file_path, "r", encoding="utf-8") as file:
+                for line in file:
+                    line = line.strip()
+                    if not line:
+                        continue
+                    parts = line.split(",")
+                    course_id = int(parts[0])
+                    name = parts[1]
+                    professor = parts[2]
+                    super().add_course(Courses(course_id, name, professor))
+        except FileNotFoundError:
+            open(self.__file_path, "w", encoding="utf-8").close()
+
+    def __save_to_file(self):
+        with open(self.__file_path, "w", encoding="utf-8") as file:
+            for course in self.get_all():
+                file.write(
+                    f"{course.get_id()},{course.get_name()},{course.get_professor()}\n"
+                )
+
+    def add_course(self, course: Courses):
+        super().add_course(course)
+        self.__save_to_file()
+
+    def remove_course(self, course: Courses):
+        super().remove_course(course)
+        self.__save_to_file()
+
+    def update_course(self, course: Courses):
+        super().update_course(course)
+        self.__save_to_file()
